@@ -248,7 +248,7 @@ def run_interactive() -> None:
     cell_w, cell_h = 6, 10
     win_w, win_h = COLS * cell_w, ROWS * cell_h
     screen = pygame.display.set_mode((win_w, win_h))
-    pygame.display.set_caption("Eye - Crimson")
+    pygame.display.set_caption("Eye - @YO4RU")
     font_path = r"C:\Windows\Fonts\consolab.ttf"
     if not os.path.exists(font_path):
         font_path = pygame.font.match_font("consolas") or pygame.font.get_default_font()
