@@ -1,57 +1,89 @@
-# CRIMSON ASCII EYE
+::: {align="center"}
+# CRIMSON EYE
 
-An eye made of 12,432 live ASCII symbols.
-It watches your cursor. It blinks. It doesn't forget.
+**A procedural eye renderer.**
 
-> Less noise. More precision.
+[![xMaSrY](https://img.shields.io/badge/xMaSrY-B5121B?style=flat-square&logoColor=white)](https://github.com/YO4RU)
+[![Python](https://img.shields.io/badge/Python-000000?style=flat-square&logo=python&logoColor=B5121B)](https://www.python.org/)
+[![NumPy](https://img.shields.io/badge/NumPy-242424?style=flat-square&logo=numpy&logoColor=F0F0F0)](https://numpy.org/)
+[![Pygame](https://img.shields.io/badge/Pygame-404040?style=flat-square&logo=pygame&logoColor=F0F0F0)](https://www.pygame.org/)
 
----
+`B5121B` · `000000` · `GRAPHITE` · `OFF-WHITE`
+:::
 
-## What it does
+------------------------------------------------------------------------
 
-- 3D spherical gaze with spring-damped inertia and micro-saccades
-- Pupil constricts as the cursor gets closer
-- Anatomical eyelids, slow natural blinking
-- Click and key-triggered glitch tears
-- Fully procedural texture. No external images, no assets
+A real-time eye renderer built with Python, NumPy and Pygame.
 
-## Run
+The eye is generated procedurally using mathematical textures, spherical
+projection and colored ASCII characters. It follows the mouse, reacts to
+clicks, blinks automatically and responds with visual glitch effects.
 
-```bash
+## FEATURES
+
+-   Procedural crimson iris and eye textures
+-   Real-time mouse tracking
+-   Smooth spring-damper movement
+-   Dynamic pupil scaling
+-   Automatic and manual blinking
+-   Procedural sclera details, veins and highlights
+-   Colored ASCII rendering
+-   Interactive scanline glitch effects
+
+## REQUIREMENTS
+
+-   Python 3
+-   NumPy
+-   Pygame
+
+## INSTALLATION
+
+``` bash
 pip install numpy pygame
-python crimson_eye.py
 ```
 
-Window: 1008 x 740 @ 60 FPS. Grid: 168 x 74.
+## USAGE
 
-## Controls
+Save the source file as `main.py`.
 
-| Input | Action |
-|-------|--------|
-| Mouse | Look |
-| Left Click | Blink + glitch pulse |
-| Space | Blink |
-| G | Glitch pulse |
-| Esc | Quit |
-
-## Structure
-
-```
-crimson_eye.py   engine + window, one file
-README.md
+``` bash
+python main.py
 ```
 
-## Notes
+## CONTROLS
 
-- Tested on desktop only. Android / Pydroid 3 is untested, pygame support there is not guaranteed.
-- Font: Consolas Bold on Windows, falls back to the system match or pygame default.
+  Input            Action
+  ---------------- ---------------------------------------
+  Mouse movement   Eye tracking
+  Left click       Blink and trigger interaction effects
+  `SPACE`          Manual blink
+  `G`              Trigger glitch
+  `ESC`            Exit
 
-## Credits
+## CONFIGURATION
 
-Original concept and code: [Deathmetal-1/crimson-ascii-eye](https://github.com/Deathmetal-1/crimson-ascii-eye), MIT.
-This is a trimmed single-file version with the same rendering logic.
-Keep the original `LICENSE` file when you publish it.
+``` python
+COLS = 168
+ROWS = 74
+```
 
----
+These values control the ASCII rendering grid.
 
-**xMaSrY** | Developer: [@YO4RU](https://t.me/YO4RU) | MASRY COMMUNITY | EGO TEAM
+## ENGINE
+
+`CrimsonEyeEngine` manages the eye state, movement physics, texture
+sampling and frame rendering.
+
+The rendering pipeline combines procedural noise, spherical projection,
+iris and pupil masks, eyelid geometry, lighting and character-based
+color mapping.
+
+## DEVELOPER
+
+::: {align="center"}
+**YO4RU**
+
+[![GitHub](https://img.shields.io/badge/GitHub-YO4RU-B5121B?style=flat-square&logo=github&logoColor=F0F0F0)](https://github.com/YO4RU)
+
+`xMaSrY` --- Built with Python.
+:::
