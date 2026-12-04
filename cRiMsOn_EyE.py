@@ -12,7 +12,7 @@ RAMP_INK = np.array(list(" .,:;!/|\\~+-=?*#%@MW&8$"))
 
 def _smoothstep(e0: float, e1: float, x: np.ndarray) -> np.ndarray:
     t = np.clip((x - e0) / (e1 - e0 + 1e-8), 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
+    return t * t * (3.0 - 2.0 * t) 
 
 
 def _hash_noise(x: np.ndarray, y: np.ndarray, seed: float = 0.0) -> np.ndarray:
