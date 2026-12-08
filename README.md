@@ -87,6 +87,6 @@ The rendering pipeline combines spherical projection, iris and pupil masks, proc
 
 [![GitHub](https://img.shields.io/badge/GitHub-YO4RU-B5121B?style=flat-square&logo=github&logoColor=F0F0F0)](https://github.com/YO4RU)
 
-`xMaSrY` — Built with Python.
+`xMaSrY` — Built with Python
 
 </div>
