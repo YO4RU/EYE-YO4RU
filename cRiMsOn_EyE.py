@@ -6,8 +6,45 @@ from typing import Tuple
 import numpy as np
 
 COLS = 168
-ROWS = 74
+ROWS = 58
+SS = 2
+IMG_W, IMG_H = 1080.0, 619.0
 RAMP_INK = np.array(list(" .,:;!/|\\~+-=?*#%@MW&8$"))
+
+SKIN = (0.72, 0.57, 0.60)
+HAIR = (0.62, 0.34, 0.32)
+HAIR_L = (0.58, 0.31, 0.30)
+HAIR_LN = (0.36, 0.18, 0.18)
+INK = (0.02, 0.01, 0.01)
+SCLERA = (0.78, 0.83, 0.87)
+CREASE = (0.36, 0.24, 0.28)
+BROW = (0.50, 0.28, 0.30)
+BAND = (0.78, 0.64, 0.68)
+PALE = (0.90, 0.80, 0.84)
+
+U_X = [258, 330, 430, 520, 600, 680, 740, 800, 822]
+U_Y = [250, 237, 228, 226, 232, 250, 282, 322, 340]
+U_T = [6, 12, 18, 20, 18, 14, 10, 6, 4]
+L_X = [258, 285, 320, 370, 430, 500, 560, 630, 700, 760, 810, 822]
+L_Y = [252, 300, 345, 380, 402, 412, 414, 408, 394, 372, 345, 340]
+B_X = [262, 300, 340, 400, 470, 540, 620, 700, 760, 820]
+B_Y = [320, 385, 425, 450, 462, 466, 460, 442, 420, 392]
+
+CREASE_PTS = [(262, 215), (330, 186), (420, 168), (520, 160), (620, 160), (710, 180), (790, 225), (835, 268)]
+BROW_PTS = [(500, 8), (640, 20), (790, 45)]
+LASH_X = [285, 305, 332, 362, 392, 425, 468, 508, 545, 590, 632, 682, 742]
+LASH_LEN = [16, 20, 24, 22, 18, 24, 20, 16, 22, 18, 20, 16, 18]
+LASH_UP = [((748, 290), (790, 330)), ((765, 300), (812, 345)), ((782, 305), (826, 338)),
+           ((268, 262), (292, 272)), ((300, 258), (325, 268))]
+STRANDS = [
+    ((262, -5), (345, -5), (322, 262)),
+    ((345, -5), (525, -5), (408, 318)),
+    ((555, -5), (690, -5), (578, 278)),
+    ((690, -5), (775, -5), (700, 288)),
+    ((775, -5), (885, -5), (738, 338)),
+    ((885, -5), (990, -5), (848, 332)),
+    ((990, -5), (1090, -5), (1045, 358)),
+]
 
 
 def _smoothstep(e0: float, e1: float, x: np.ndarray) -> np.ndarray:
@@ -25,60 +62,47 @@ def _hash_noise(x: np.ndarray, y: np.ndarray, seed: float = 0.0) -> np.ndarray:
     return 0.5 + 0.5 * n
 
 
-def _build_procedural_tex(size: int = 512) -> np.ndarray:
-    lin = np.linspace(0.0, 1.0, size, dtype=np.float32)
-    u, v = np.meshgrid(lin, lin)
-    du = u - 0.50
-    dv = v - 0.50
-    rad = np.sqrt(du * du + dv * dv)
-    ang = np.arctan2(dv, du)
-    n1 = _hash_noise(u * 6.5, v * 6.5, 1.3)
-    n2 = _hash_noise(u * 14.0, v * 14.0, 3.7)
-    n3 = _hash_noise(u * 29.0, v * 29.0, 7.1)
-    fbm = 0.52 * n1 + 0.32 * n2 + 0.16 * n3
-    rays = (
-        0.48 * np.abs(np.sin(ang * 8.0 + n1 * 1.4)) ** 3.0
-        + 0.36 * np.abs(np.cos(ang * 15.0 - rad * 18.0)) ** 4.0
-        + 0.28 * np.abs(np.sin(ang * 27.0 + np.sin(rad * 22.0) * 1.8)) ** 2.0
-    )
-    iris_patch = np.clip(0.28 + 0.52 * fbm + 0.42 * rays - 0.38 * np.exp(-((rad - 0.17) ** 2) / 0.008), 0.0, 1.0)
-    iris_r = np.clip(0.42 + 0.58 * iris_patch, 0.0, 1.0)
-    iris_g = np.clip((iris_patch - 0.24) * 1.05, 0.0, 1.0)
-    iris_b = np.clip((iris_patch - 0.22) * 1.08, 0.0, 1.0)
-    cheek_bias = np.exp(-(((u - 0.26) ** 2) / 0.08 + ((v - 0.78) ** 2) / 0.06)) * 0.42
-    brow_bias = np.exp(-(((u - 0.72) ** 2) / 0.10 + ((v - 0.22) ** 2) / 0.05)) * 0.24
-    skin_v = np.clip(fbm * 0.88 + cheek_bias + brow_bias - 0.16, 0.0, 1.0)
-    skin_r = np.clip(skin_v * 1.12, 0.0, 1.0)
-    skin_g = np.clip((skin_v - 0.28) * 1.25, 0.0, 1.0)
-    skin_b = np.clip((skin_v - 0.26) * 1.25, 0.0, 1.0)
-    in_iris = _smoothstep(0.38, 0.30, rad)
-    tex = np.empty((size, size, 3), dtype=np.float32)
-    tex[:, :, 0] = iris_r * in_iris + skin_r * (1.0 - in_iris)
-    tex[:, :, 1] = iris_g * in_iris + skin_g * (1.0 - in_iris)
-    tex[:, :, 2] = iris_b * in_iris + skin_b * (1.0 - in_iris)
-    return tex
+def _seg_dist(X: np.ndarray, Y: np.ndarray, a, b) -> np.ndarray:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = np.clip(((X - a[0]) * dx + (Y - a[1]) * dy) / (dx * dx + dy * dy + 1e-6), 0.0, 1.0)
+    return np.hypot(X - (a[0] + t * dx), Y - (a[1] + t * dy))
+
+
+def _poly_dist(X: np.ndarray, Y: np.ndarray, pts) -> np.ndarray:
+    d = _seg_dist(X, Y, pts[0], pts[1])
+    for i in range(1, len(pts) - 1):
+        d = np.minimum(d, _seg_dist(X, Y, pts[i], pts[i + 1]))
+    return d
+
+
+def _in_tri(X: np.ndarray, Y: np.ndarray, a, b, c) -> np.ndarray:
+    def s(p, q):
+        return (X - q[0]) * (p[1] - q[1]) - (p[0] - q[0]) * (Y - q[1])
+    d1, d2, d3 = s(a, b), s(b, c), s(c, a)
+    return ~(((d1 < 0) | (d2 < 0) | (d3 < 0)) & ((d1 > 0) | (d2 > 0) | (d3 > 0)))
+
+
+def _paint(img: np.ndarray, mask: np.ndarray, col) -> np.ndarray:
+    return np.where(mask[..., None], np.asarray(col, np.float32), img)
 
 
 class CrimsonEyeEngine:
     def __init__(self, cols: int = COLS, rows: int = ROWS):
         self.cols = cols
         self.rows = rows
-        xs = np.linspace(-1.0, 1.0, cols, dtype=np.float32)
-        ys = np.linspace(-1.0, 1.0, rows, dtype=np.float32)
-        self.gx, self.gy = np.meshgrid(xs, ys)
-        self.aspect = (cols * 0.667) / rows
-        self.ax = self.gx * self.aspect
-        self.ay = self.gy
-        self.tex = _build_procedural_tex(512)
-        self.th, self.tw = self.tex.shape[:2]
-        self.r_sphere = 1.18
-        r2 = self.ax * self.ax + self.ay * self.ay
-        self.on_sphere = r2 < (self.r_sphere * self.r_sphere)
-        self.nz = np.sqrt(np.maximum(0.0, self.r_sphere * self.r_sphere - r2)) / self.r_sphere
-        self.nx = self.ax / self.r_sphere
-        self.ny = self.ay / self.r_sphere
+        self.W = cols * SS
+        self.H = rows * SS
+        px = ((np.arange(self.W, dtype=np.float32) + 0.5) / self.W * IMG_W).astype(np.float32)
+        py = ((np.arange(self.H, dtype=np.float32) + 0.5) / self.H * IMG_H).astype(np.float32)
+        self.X, self.Y = np.meshgrid(px, py)
+        self.px = px[None, :]
+        self.Uc = np.interp(px, U_X, U_Y).astype(np.float32)[None, :]
+        self.Tc = np.interp(px, U_X, U_T).astype(np.float32)[None, :]
+        self.Lc = np.interp(px, L_X, L_Y).astype(np.float32)[None, :]
+        self.in_x = (self.px >= 258.0) & (self.px <= 822.0)
         rng = np.random.default_rng(666)
         self.grain = rng.uniform(-0.06, 0.06, (rows, cols)).astype(np.float32)
+        self._build_static()
         self.yaw = 0.0
         self.pitch = 0.0
         self.vyaw = 0.0
@@ -87,10 +111,43 @@ class CrimsonEyeEngine:
         self.openness = 0.72
         self.blink_timer = 0.0
 
-    def _sample_tex(self, u: np.ndarray, v: np.ndarray) -> np.ndarray:
-        ix = np.clip((u * (self.tw - 1)).astype(np.int32), 0, self.tw - 1)
-        iy = np.clip((v * (self.th - 1)).astype(np.int32), 0, self.th - 1)
-        return self.tex[iy, ix]
+    def _build_static(self) -> None:
+        X, Y, px, Lc = self.X, self.Y, self.px, self.Lc
+        base = np.empty((self.H, self.W, 3), np.float32)
+        base[:] = SKIN
+        base += (0.05 * np.clip(1.0 - Y / 300.0, 0.0, 1.0))[..., None]
+        in_b = (px >= 262.0) & (px <= 820.0)
+        Bc = np.interp(px[0], B_X, B_Y).astype(np.float32)[None, :]
+        base = _paint(base, in_b & (Y > Lc) & (Y < Bc), BAND)
+        base = _paint(base, in_b & (np.abs(Y - Bc) < 2.4), PALE)
+        base = _paint(base, _poly_dist(X, Y, CREASE_PTS) < 3.0, CREASE)
+        base = _paint(base, _poly_dist(X, Y, BROW_PTS) < 5.0, BROW)
+        ink = np.zeros(X.shape, bool)
+        for x, ln in zip(LASH_X, LASH_LEN):
+            y0 = float(np.interp(x, L_X, L_Y)) + 6.0
+            ink |= _seg_dist(X, Y, (x, y0), (x - 7.0, y0 + ln)) < 2.2
+        for a, b in LASH_UP:
+            ink |= _seg_dist(X, Y, a, b) < 3.0
+        self.base = _paint(base, ink, INK)
+        self.lower_line = self.in_x & (np.abs(Y - Lc) < 2.8)
+
+        alpha = X < 255.0
+        rgb = np.empty((self.H, self.W, 3), np.float32)
+        rgb[:] = HAIR_L
+        for x0, y0 in ((22.0, 230.0), (148.0, 0.0), (182.0, 0.0)):
+            rgb = _paint(rgb, (np.abs(X - x0) < 2.5) & (Y > y0), HAIR_LN)
+        outline = np.abs(X - 252.0) < 3.5
+        for tl, tr, tip in STRANDS:
+            tri = _in_tri(X, Y, tl, tr, tip)
+            rgb = _paint(rgb, tri, HAIR)
+            for f in (0.33, 0.66):
+                p = (tl[0] + f * (tr[0] - tl[0]), tl[1] + f * (tr[1] - tl[1]))
+                rgb = _paint(rgb, tri & (_seg_dist(X, Y, tip, p) < 2.2), HAIR_LN)
+            alpha |= tri
+            outline |= (_seg_dist(X, Y, tip, tl) < 3.5) | (_seg_dist(X, Y, tip, tr) < 3.5)
+        alpha |= outline
+        self.h_rgb = _paint(rgb, outline, INK)
+        self.h_alpha = alpha[..., None]
 
     def step_physics(self, dt: float, target_mx: float, target_my: float, t: float,
                      click_intensity: float = 0.0, manual_blink: float = 0.0) -> Tuple[float, float, float, float, float]:
@@ -115,109 +172,41 @@ class CrimsonEyeEngine:
 
     def render_frame(self, t: float, yaw: float, pitch: float, pupil_scale: float,
                      lid_open: float, threat: float, glitch: float = 0.0) -> Tuple[np.ndarray, np.ndarray]:
-        cy, sy = math.cos(-yaw), math.sin(-yaw)
-        cp, sp = math.cos(pitch), math.sin(pitch)
-        x1 = self.nx * cy + self.nz * sy
-        z1 = -self.nx * sy + self.nz * cy
-        y2 = self.ny * cp - z1 * sp
-        z2 = self.ny * sp + z1 * cp
-        proj_scale = 0.54 / np.maximum(0.35, z2 + 0.50)
-        u_iris = 0.50 + x1 * proj_scale
-        v_iris = 0.50 + y2 * proj_scale
-        du = u_iris - 0.50
-        dv = v_iris - 0.50
-        rad = np.sqrt(du * du + dv * dv)
-        ang = np.arctan2(dv, du)
-        iris_outer = 0.34
-        pupil_r = 0.135 * pupil_scale
-        warp_zone = _smoothstep(iris_outer, 0.06, rad)
-        rad_warped = np.where(
-            rad < iris_outer,
-            rad * (1.0 + warp_zone * (1.0 / max(0.48, pupil_scale) - 1.0) * 0.52),
-            rad,
-        )
-        u_samp = 0.50 + np.cos(ang) * rad_warped
-        v_samp = 0.50 + np.sin(ang) * rad_warped
-        ref_iris_rgb = self._sample_tex(u_samp, v_samp)
-        ref_lum = 0.30 * ref_iris_rgb[:, :, 0] + 0.59 * ref_iris_rgb[:, :, 1] + 0.11 * ref_iris_rgb[:, :, 2]
+        X, Y, Lc = self.X, self.Y, self.Lc
+        o = float(np.clip(lid_open / 0.72, 0.02, 1.2))
+        Ue = Lc - (Lc - self.Uc) * o + pitch * 22.0
+        Te = self.Tc * (0.5 + 0.5 * min(o, 1.0))
+        opening = self.in_x & (Y > Ue + Te * 0.5) & (Y < Lc)
+        lid = self.in_x & (np.abs(Y - Ue) <= Te * 0.5) & (Y <= Lc + 3.0)
 
-        in_pupil = rad < pupil_r
-        in_limbal = (rad >= iris_outer - 0.032) & (rad < iris_outer + 0.014)
-        in_sclera = rad >= iris_outer
+        cx = 556.0 + yaw * 150.0
+        cy = 284.0 + pitch * 100.0
+        dx, dy = X - cx, Y - cy
+        d = np.hypot(dx, dy)
+        ang = np.arctan2(dy, dx)
+        k = 1.0 + 0.5 * (pupil_scale - 1.12)
+        wob = (2.6 * np.sin(3.0 * ang + 1.1) + 1.8 * np.sin(5.0 * ang + 0.4) + 1.1 * np.sin(9.0 * ang + 2.0)
+               + 2.0 * (_hash_noise(ang * 2.0, d * 0.04, 2.2) - 0.5))
+        dd = d + wob
+        mark = (np.abs(dd - 22.0 * k) < 4.2) | (np.abs(dd - 50.0 * k) < 4.4) | (np.abs(dd - 86.0 * k) < 4.8) | (dd < 9.0 * k)
+        in_iris = d < 124.0
+        edge = d >= 111.0
+        rim = _smoothstep(75.0, 118.0, d)
+        ir_r = 0.98 - 0.10 * rim
+        ir_g = 0.80 - 0.20 * threat - 0.22 * rim
+        ir_b = 0.27 - 0.10 * rim
+        e_r = np.where(in_iris, np.where(edge, 0.03, np.where(mark, 0.90, ir_r)), SCLERA[0])
+        e_g = np.where(in_iris, np.where(edge, 0.02, np.where(mark, 0.25, ir_g)), SCLERA[1])
+        e_b = np.where(in_iris, np.where(edge, 0.02, np.where(mark, 0.09, ir_b)), SCLERA[2])
+        eye = np.stack((e_r, e_g, e_b), axis=-1)
 
-        veins = (np.abs(np.sin(ang * 14.0 + np.sin(rad * 22.0) * 2.2)) ** 9.0) * _smoothstep(iris_outer, iris_outer + 0.20, rad)
-        splatter = _hash_noise(u_iris * 22.0, v_iris * 22.0, 3.1)
-        scratch_h = (np.abs(np.sin(v_iris * 95.0 + np.cos(u_iris * 12.0))) > 0.96) & (splatter > 0.62)
-        ink_dots = (splatter > 0.87) | scratch_h
-        sclera_shade = np.clip(0.95 - (rad - iris_outer) * 1.15 - 0.18 * (1.0 - self.nz), 0.22, 1.0)
-        sc_r = np.where(ink_dots, 0.02, np.clip(sclera_shade + veins * 0.40, 0.0, 1.0))
-        sc_g = np.where(ink_dots, 0.02, np.clip(sclera_shade * (1.0 - veins * 0.88), 0.0, 1.0))
-        sc_b = np.where(ink_dots, 0.02, np.clip(sclera_shade * (1.0 - veins * 0.90), 0.0, 1.0))
-
-        shard_rays = (
-            (np.abs(np.sin(ang * 7.0 + 0.35)) ** 10.0) * 0.85
-            + (np.abs(np.cos(ang * 13.0 - 0.8)) ** 14.0) * 0.70
-            + (np.abs(np.sin(ang * 23.0 + rad * 18.0)) ** 6.0) * 0.45
-        )
-        rim_fracture = np.exp(-((rad - (iris_outer - 0.055)) ** 2) / 0.0022) * (0.45 + 0.85 * _hash_noise(ang * 4.5, rad * 20.0, 1.7))
-        iris_white = np.clip((ref_lum > 0.42).astype(np.float32) * 0.88 + shard_rays * 0.72 + rim_fracture * 0.78, 0.0, 1.0)
-        iris_fibers = 0.42 + 0.58 * np.abs(np.sin(ang * 28.0 + np.sin(rad * 25.0) * 1.6))
-        iris_crim = np.clip((0.52 + 0.55 * ref_iris_rgb[:, :, 0] + 0.38 * iris_fibers) * (1.0 + 0.45 * threat), 0.0, 1.0)
-        ir_r = np.clip(np.maximum(iris_crim * 0.95, iris_white), 0.0, 1.0)
-        ir_g = np.clip(iris_white * 0.95 + iris_crim * 0.12, 0.0, 1.0)
-        ir_b = np.clip(iris_white * 0.96 + iris_crim * 0.14, 0.0, 1.0)
-        ir_r = np.where(in_limbal, ir_r * 0.22, ir_r)
-        ir_g = np.where(in_limbal, ir_g * 0.06, ir_g)
-        ir_b = np.where(in_limbal, ir_b * 0.06, ir_b)
-
-        spec1 = np.exp(-((self.ax + 0.18 - yaw * 0.45) ** 2 + (self.ay + 0.16 - pitch * 0.45) ** 2) / 0.0055)
-        spec2 = 0.85 * np.exp(-((self.ax - 0.24 - yaw * 0.35) ** 2 + (self.ay - 0.12 - pitch * 0.35) ** 2) / 0.0025)
-        glint = np.clip(spec1 + spec2, 0.0, 1.0)
-        eye_r = np.where(in_sclera, sc_r, np.where(in_pupil, 0.01, ir_r))
-        eye_g = np.where(in_sclera, sc_g, np.where(in_pupil, 0.01, ir_g))
-        eye_b = np.where(in_sclera, sc_b, np.where(in_pupil, 0.01, ir_b))
-        eye_r = np.clip(eye_r + glint * 0.98, 0.0, 1.0)
-        eye_g = np.clip(eye_g + glint * 0.98, 0.0, 1.0)
-        eye_b = np.clip(eye_b + glint * 0.98, 0.0, 1.0)
-
-        tilt_x = self.ax * 0.97 + self.ay * 0.20
-        tilt_y = -self.ax * 0.20 + self.ay * 0.97
-        gaze_lid_shift = pitch * 0.32
-        arch = np.clip(1.0 - (tilt_x / 1.46) ** 2, 0.0, 1.0) ** 0.70
-        upper_y = -lid_open * 0.92 * arch + gaze_lid_shift * 0.62
-        lower_y = lid_open * 0.80 * arch + gaze_lid_shift * 0.34
-        inside_lids = (tilt_y > upper_y) & (tilt_y < lower_y) & (np.abs(tilt_x) < 1.46)
-        dist_upper = tilt_y - upper_y
-        dist_lower = lower_y - tilt_y
-        lid_shadow = _smoothstep(0.0, 0.14, dist_upper) * _smoothstep(0.0, 0.06, dist_lower)
-        eye_r *= (0.28 + 0.72 * lid_shadow)
-        eye_g *= (0.16 + 0.84 * lid_shadow)
-        eye_b *= (0.16 + 0.84 * lid_shadow)
-
-        skin_u = 0.50 + self.ax * 0.34
-        skin_v = 0.50 + self.ay * 0.45 + (0.72 - lid_open) * 0.22 * np.sign(tilt_y - (upper_y + lower_y) * 0.5)
-        skin_ref = self._sample_tex(skin_u, skin_v)
-        skin_n = _hash_noise(self.ax * 7.0, self.ay * 8.0, 2.4)
-        skin_lum = np.clip(0.35 * skin_ref[:, :, 0] + 0.50 * skin_ref[:, :, 1] + 0.35 * skin_n, 0.0, 1.0)
-        sk_white = skin_lum > 0.62
-        sk_crim = (skin_lum > 0.22) & (~sk_white)
-        sk_r = np.where(sk_white, 0.92, np.where(sk_crim, np.clip(skin_lum * 1.15 * (1.0 + 0.25 * threat), 0.30, 0.85), 0.03))
-        sk_g = np.where(sk_white, 0.88, np.where(sk_crim, skin_lum * 0.16, 0.02))
-        sk_b = np.where(sk_white, 0.90, np.where(sk_crim, skin_lum * 0.18, 0.02))
-
-        lash_u = np.sin(tilt_x * 24.0 + np.sin(tilt_y * 15.0) * 2.1) + 0.6 * np.cos(tilt_x * 43.0 - tilt_y * 10.0)
-        lash_mask_u = (tilt_y <= upper_y + 0.05) & (tilt_y > upper_y - 0.40) & (np.abs(tilt_x) < 1.42) & (lash_u > (0.28 + (upper_y - tilt_y) * 1.9))
-        lash_l = np.sin(tilt_x * 20.0 - np.cos(tilt_y * 13.0) * 1.8) + 0.55 * np.cos(tilt_x * 39.0 + tilt_y * 9.0)
-        lash_mask_l = (tilt_y >= lower_y - 0.04) & (tilt_y < lower_y + 0.32) & (np.abs(tilt_x) < 1.40) & (lash_l > (0.38 + (tilt_y - lower_y) * 2.2))
-        lid_rim = (np.abs(tilt_y - upper_y) < 0.048) | (np.abs(tilt_y - lower_y) < 0.036)
-        ink_black = (lash_mask_u | lash_mask_l | lid_rim) & (np.abs(tilt_x) < 1.46)
-
-        out_r = np.where(inside_lids, eye_r, sk_r)
-        out_g = np.where(inside_lids, eye_g, sk_g)
-        out_b = np.where(inside_lids, eye_b, sk_b)
-        out_r = np.where(ink_black, 0.02, out_r)
-        out_g = np.where(ink_black, 0.01, out_g)
-        out_b = np.where(ink_black, 0.01, out_b)
+        scene = np.where(opening[..., None], eye, self.base)
+        scene = np.where((lid | self.lower_line)[..., None], np.asarray(INK, np.float32), scene)
+        scene = np.where(self.h_alpha, self.h_rgb, scene)
+        down = scene.reshape(self.rows, SS, self.cols, SS, 3).mean(axis=(1, 3))
+        out_r = np.ascontiguousarray(down[:, :, 0])
+        out_g = np.ascontiguousarray(down[:, :, 1])
+        out_b = np.ascontiguousarray(down[:, :, 2])
 
         if glitch > 0.05:
             rng = np.random.default_rng(int(t * 48))
@@ -231,7 +220,8 @@ class CrimsonEyeEngine:
                     out_r[rr] = np.clip(out_r[rr] + 0.50 * glitch, 0.0, 1.0)
             out_r = np.roll(out_r, 3, axis=1)
 
-        density = np.clip(np.maximum(np.maximum(out_r, out_g), out_b) + self.grain * 0.6, 0.0, 1.0)
+        lum = 0.30 * out_r + 0.59 * out_g + 0.11 * out_b
+        density = np.clip(lum + self.grain * 0.15, 0.0, 1.0)
         vis = density > 0.10
         idx = np.clip((density * (len(RAMP_INK) - 1)).astype(np.int32), 0, len(RAMP_INK) - 1)
         chars = np.where(vis, RAMP_INK[idx], " ")
